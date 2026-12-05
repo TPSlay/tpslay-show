@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>TPSLAY 2026 — Экран церемонии</title>
+  <meta name="theme-color" content="#0A0A0C">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/show.css">
+
+  <!-- Библиотеки для конфетти, QR-кода и MQTT-синхронизации -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+</head>
+<body class="tv-body">
+  <!-- Живой WebGL-фон Velaris + 21st.dev Shader Lines -->
+  <div class="velaris-backdrop">
+    <canvas id="velaris-bg-canvas" class="velaris-bg-canvas"></canvas>
+    <canvas id="stage-shader-canvas" class="stage-shader-canvas"></canvas>
+    <div class="stage-vignette"></div>
+    <div id="suspense-sweep" class="suspense-sweep hidden"></div>
+  </div>
+
+  <!-- 21st.dev световая шторка переходов между сценами и номинантами -->
+  <div id="stage-wipe" class="stage-wipe" aria-hidden="true"></div>
+
+  <!-- Вспышка перехода при объявлении победителя -->
+  <div id="winner-flash" class="winner-flash" aria-hidden="true"></div>
+
+  <!-- Экран предзагрузки всех видео, фото и портретов в память -->
+  <div id="preloader-overlay" class="preloader-overlay">
+    <div class="preloader-card glass-stage-panel">
+      <div class="signal-badge">
+        <span class="signal-light"></span>
+        ПОДГОТОВКА К ЦЕРЕМОНИИ
+      </div>
+      <div class="preloader-brand">
+        <span class="logo-accent">TPS</span>LAY <span class="year-badge">2026</span>
+      </div>
+      <h2 class="preloader-title">Предзагрузка видео и фото в память</h2>
+      <p class="preloader-desc">
+        Загружаем ролики и портреты заранее, чтобы на сцене всё открывалось мгновенно без лагов.
+      </p>
+
+      <div class="preloader-progress-wrap">
+        <div class="preloader-stats-row">
+          <span id="preload-counts" class="preload-counts">0 / 0 файлов • 0.0 МБ</span>
+          <strong id="preload-percent" class="preload-percent">0%</strong>
+        </div>
+        <div class="preload-track">
+          <div id="preload-bar-fill" class="preload-bar-fill"></div>
+        </div>
+        <div id="preload-current-file" class="preload-current-file">Подготовка списка материалов...</div>
+      </div>
+
+      <button id="btn-skip-preload" class="stage-secondary-btn preload-skip-btn">
+        Продолжить к QR-коду (догрузить в фоне)
+      </button>
+    </div>
+  </div>
+
+  <!-- Основной контейнер экрана 16:9 -->
+  <div class="tv-shell">
+    <!-- Чистая эфирная шапка (без лишних кнопок) -->
+    <header class="tv-header">
+      <div class="tv-brand-left">
+        <div class="award-logo">
+          <span class="logo-accent">TPS</span>LAY
+          <span class="year-badge">2026</span>
+        </div>
+        <div class="group-tag">ТПС-108</div>
+        <div id="tv-nom-pill" class="tv-nom-pill hidden">
+          <span id="tv-nom-pill-index">01</span>
+          <span class="pill-sep">•</span>
+          <span id="tv-nom-pill-title">Соня года</span>
+        </div>
+      </div>
+
+      <div class="tv-header-right">
+        <div class="partner-badge" title="ОАО «РЖД»">
+          <img src="assets/rzd.png" alt="РЖД" class="rzd-logo-img">
+        </div>
+      </div>
+    </header>
+
+    <!-- ================= СЦЕНА 0: ЛОББИ / ПОДКЛЮЧЕНИЕ ПУЛЬТА ================= -->
+    <main class="tv-stage">
+      <section id="scene-lobby" class="tv-scene active">
+        <div class="lobby-grid">
+          <div class="lobby-hero glass-stage-panel">
+            <div class="signal-badge">
+              <span class="signal-light"></span>
+              ЦЕРЕМОНИЯ НАГРАЖДЕНИЯ • ЭКРАН СЦЕНЫ
+            </div>
+            <h1 class="lobby-title">
+              <span class="lobby-kicker">ЕЖЕГОДНАЯ ПРЕМИЯ ТПС-108</span>
+              <span id="lobby-brand-title" class="hero-gradient">TPSLAY 2026</span>
+            </h1>
+            <p class="lobby-subtitle">
+              Отсканируйте QR-код с телефонов ведущих, чтобы управлять заставками,
+              видео-моментами участников, финальной четвёркой и открытием конверта.
+            </p>
+
+            <div class="lobby-actions">
+              <button id="btn-unlock-stage" class="stage-cta-btn">
+                <svg class="btn-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                <span>ВКЛЮЧИТЬ ЗВУК И ПОЛНЫЙ ЭКРАН</span>
+              </button>
+              <button id="btn-lobby-start-local" class="stage-secondary-btn">
+                <span>Начать с ТВ (без пульта)</span>
+              </button>
+            </div>
+
+            <div class="lobby-hints">
+              <span>Клавиши: <code>Пробел / →</code> Далее</span>
+              <span><code>←</code> Назад</span>
+              <span><code>Q</code> Показать QR</span>
+              <span><code>F</code> Полный экран</span>
+            </div>
+          </div>
+
+          <div class="lobby-qr-card glass-stage-panel">
+            <div class="qr-card-label">ПУЛЬТ ВЕДУЩИХ</div>
+            <div id="lobby-qr-box" class="qr-box"></div>
+            <div class="room-code-wrap">
+              <span class="room-code-caption">КОД КОМНАТЫ</span>
+              <div class="room-code-row">
+                <strong id="lobby-room-code" class="room-code-value">TPS-0000</strong>
+                <button id="btn-new-room" class="mini-refresh-btn" title="Сгенерировать новый код">↻</button>
+              </div>
+            </div>
+            <p id="lobby-local-hint" class="lobby-local-hint hidden">
+              Локальный тест: откройте <a id="lobby-remote-link" href="#" target="_blank" rel="noopener">remote.html</a> в соседней вкладке.
+            </p>
+            <div class="lobby-status-pills">
+              <div id="lobby-remote-status" class="remote-connected-pill">
+                Подключённых пультов: <strong id="lobby-remote-count">0</strong>
+              </div>
+              <div id="lobby-preload-pill" class="remote-connected-pill">
+                Медиа в памяти: <strong id="lobby-preload-status">0%</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= СЦЕНА 1: ЗАСТАВКА НОМИНАЦИИ ================= -->
+      <section id="scene-intro" class="tv-scene">
+        <div class="intro-stage">
+          <div class="intro-rail-line"></div>
+          <div class="intro-top-meta">
+            <span id="intro-number-badge" class="intro-number-badge">НОМИНАЦИЯ #1</span>
+            <span id="intro-category-badge" class="intro-category-badge">
+              <span id="intro-icon-wrap"></span>
+              <span id="intro-badge-text">SLEEP MASTER</span>
+            </span>
+          </div>
+
+          <h1 id="intro-title" class="intro-title">СОНЯ ГОДА</h1>
+          <p id="intro-desc" class="intro-desc">
+            Легенда задних парт, способный уснуть под стук колёс и любую лекцию.
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= СЦЕНА 2: ПОКАЗ НОМИНАНТА И ВИДЕО/МОМЕНТОВ ================= -->
+      <section id="scene-nominee" class="tv-scene">
+        <div id="nominee-showcase-grid" class="nominee-showcase-grid">
+          <!-- Левая панель: портрет, имя, цитата, счётчик моментов -->
+          <aside class="nominee-dossier glass-stage-panel border-beam-frame">
+            <div class="dossier-top-row">
+              <span id="nominee-step-counter" class="dossier-index">01 / 04</span>
+              <span id="nominee-moment-pill" class="dossier-moment-pill hidden">Момент 1 из 1</span>
+            </div>
+
+            <div class="dossier-portrait-frame">
+              <img id="nominee-portrait-img" src="" alt="" class="dossier-portrait-img">
+              <div class="dossier-portrait-vignette"></div>
+            </div>
+
+            <div class="dossier-info">
+              <div class="dossier-label">НОМИНАНТ</div>
+              <h2 id="nominee-name" class="dossier-name">Имя Фамилия</h2>
+              <p id="nominee-tagline" class="dossier-tagline">Описание участника</p>
+            </div>
+          </aside>
+
+          <!-- Правая панель: видео / фото-момент / портретный режим -->
+          <div id="nominee-media-stage" class="nominee-media-stage glass-stage-panel">
+            <!-- Видеоплеер -->
+            <div id="media-video-wrap" class="media-player-wrap hidden">
+              <canvas id="video-ambient-canvas" class="video-ambient-canvas" width="64" height="36" aria-hidden="true"></canvas>
+              <video id="nominee-video" class="nominee-video" playsinline preload="auto"></video>
+
+              <div id="video-loading-overlay" class="video-status-overlay hidden">
+                <div class="rail-spinner"></div>
+                <span>Загрузка видео...</span>
+              </div>
+
+              <div id="video-unmute-prompt" class="video-unmute-prompt hidden">
+                Нажмите на экран, чтобы включить звук
+              </div>
+
+              <div id="video-ended-badge" class="video-ended-badge hidden">
+                Момент завершён
+              </div>
+
+              <div class="media-overlay-bar">
+                <div class="media-caption-group">
+                  <span id="media-moment-title" class="media-moment-title">Сон в позе мыслителя</span>
+                  <span id="media-moment-sub" class="media-moment-sub">Архивный момент</span>
+                </div>
+                <div class="media-time-group">
+                  <span id="media-time-text">00:00 / 00:00</span>
+                </div>
+              </div>
+
+              <div class="media-progress-track">
+                <div id="media-progress-fill" class="media-progress-fill"></div>
+              </div>
+            </div>
+
+            <!-- Фото-момент (если тип момента image) -->
+            <div id="media-image-wrap" class="media-image-wrap hidden">
+              <img id="media-ambient-img" class="media-ambient-img" src="" alt="" aria-hidden="true">
+              <img id="media-moment-img" src="" alt="" class="media-moment-img">
+              <div class="media-overlay-bar">
+                <div class="media-caption-group">
+                  <span id="media-img-title" class="media-moment-title">Фото-момент</span>
+                  <span id="media-img-sub" class="media-moment-sub">Архив ТПС-108</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Режим без видео (крупный портретный спотлайт) -->
+            <div id="media-fallback-wrap" class="media-fallback-wrap hidden">
+              <div class="fallback-spotlight-bg"></div>
+              <img id="media-fallback-img" src="" alt="" class="fallback-hero-img">
+              <div class="fallback-quote-box">
+                <div class="fallback-badge">ПРОФАЙЛ НОМИНАНТА</div>
+                <h3 id="media-fallback-name" class="fallback-name">Имя Фамилия</h3>
+                <p id="media-fallback-quote" class="fallback-quote">«Цитата номинанта»</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= СЦЕНА 3: ВСЕ 4 ПОРТРЕТА НА ВЕСЬ ЭКРАН ================= -->
+      <section id="scene-lineup" class="tv-scene">
+        <div class="lineup-header">
+          <div class="lineup-kicker">ФИНАЛЬНАЯ ЧЕТВЁРКА • ВСКРЫТИЕ КОНВЕРТА</div>
+          <h2 id="lineup-nom-title" class="lineup-title">СОНЯ ГОДА</h2>
+        </div>
+
+        <div id="lineup-grid" class="lineup-grid"></div>
+
+        <div id="lineup-suspense-banner" class="lineup-suspense-banner">
+          <span class="suspense-dot"></span>
+          <span>ОЖИДАНИЕ РЕЗУЛЬТАТА ИЗ КОНВЕРТА...</span>
+        </div>
+      </section>
+
+      <!-- ================= СЦЕНА 4: ПОБЕДИТЕЛЬ ВО ВЕСЬ ЭКРАН ================= -->
+      <section id="scene-winner" class="tv-scene">
+        <div class="winner-stage">
+          <div class="winner-halo"></div>
+
+          <div class="winner-showcase-row">
+            <div class="winner-portrait-wrap border-beam-winner">
+              <img id="winner-portrait-img" src="" alt="" class="winner-portrait-img">
+              <div class="winner-portrait-vignette"></div>
+              <div class="winner-shine"></div>
+            </div>
+
+            <div class="winner-text-col">
+              <div class="winner-status-pill">
+                <span class="winner-live-dot"></span>
+                <span>ПОБЕДИТЕЛЬ НОМИНАЦИИ</span>
+                <span class="pill-sep">•</span>
+                <span id="winner-nom-title">СОНЯ ГОДА</span>
+              </div>
+
+              <div class="winner-slay-tag">TPSLAY 2026 WINNER</div>
+              <h1 id="winner-name" class="winner-name">Виктор Бакалёв</h1>
+              <p id="winner-tagline" class="winner-tagline">
+                Засыпает ещё до того, как лектор открыл презентацию
+              </p>
+
+              <div class="winner-footer-badge">
+                <span>ОФИЦИАЛЬНЫЙ ЛАУРЕАТ ГРУППЫ ТПС-108</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= СЦЕНА 5: ФИНАЛ ПРЕМИИ ================= -->
+      <section id="scene-finale" class="tv-scene">
+        <div class="finale-stage">
+          <div class="signal-badge">
+            <span class="signal-light"></span>
+            ЦЕРЕМОНИЯ ЗАВЕРШЕНА
+          </div>
+          <h1 class="finale-title">ПОБЕДИТЕЛИ TPSLAY 2026</h1>
+          <div id="finale-winners-grid" class="finale-winners-grid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Модалка с QR-кодом (вызывается кнопкой Q на ТВ или кнопкой QR на пульте) -->
+  <div id="tv-qr-modal" class="tv-modal-overlay hidden">
+    <div class="tv-modal-card glass-stage-panel">
+      <div class="tv-modal-head">
+        <h3>Подключить пульт ведущего</h3>
+        <button id="btn-close-qr-modal" class="tv-close-btn" aria-label="Закрыть">&times;</button>
+      </div>
+      <div id="modal-qr-box" class="qr-box"></div>
+      <div class="modal-room-info">
+        Код комнаты: <strong id="modal-room-code">TPS-0000</strong>
+      </div>
+      <p class="modal-qr-note">Откройте камеру на телефоне и перейдите по ссылке из QR-кода.</p>
+    </div>
+  </div>
+
+  <script src="js/show-data.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/tv.js"></script>
+</body>
+</html>

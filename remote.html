@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>TPSLAY 2026 — Пульт ведущего</title>
+  <meta name="theme-color" content="#08080B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/remote.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+</head>
+<body class="remote-body">
+  <!-- Экран ввода кода комнаты (если открыли без QR-кода) -->
+  <section id="remote-connect-screen" class="connect-screen hidden">
+    <div class="connect-card">
+      <div class="brand-row">
+        <span class="award-logo"><span class="logo-accent">TPS</span>LAY <span class="year-pill">2026</span></span>
+      </div>
+      <h1>Пульт ведущего</h1>
+      <p>Введите 4-значный код комнаты с экрана телевизора или отсканируйте QR-код на ТВ.</p>
+
+      <form id="connect-form" class="connect-form">
+        <input
+          id="room-code-input"
+          type="text"
+          maxlength="12"
+          placeholder="TPS-4829"
+          autocomplete="off"
+          autocapitalize="characters"
+        >
+        <button type="submit" class="btn-primary-big">Подключиться к ТВ</button>
+      </form>
+
+      <div id="recent-room-wrap" class="recent-room-wrap hidden">
+        <button id="btn-use-recent-room" class="btn-ghost-full"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Основной пульт управления -->
+  <div id="remote-app" class="remote-app hidden">
+    <!-- Компактная шапка статуса -->
+    <header class="remote-header">
+      <div class="header-left">
+        <div id="conn-pill" class="conn-pill">
+          <span class="conn-dot"></span>
+          <span id="conn-label">Поиск ТВ...</span>
+        </div>
+        <span id="header-room-tag" class="room-tag">TPS-0000</span>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-sfx-toggle" class="icon-chip" title="Звуковые эффекты на ТВ">🔊 SFX</button>
+        <button id="btn-qr-on-tv" class="icon-chip" title="Показать QR-код на ТВ">QR</button>
+        <button id="btn-change-room" class="icon-chip" title="Сменить комнату">⇄</button>
+      </div>
+    </header>
+
+    <!-- Лента переключения номинаций -->
+    <nav id="nom-tabs" class="nom-tabs" aria-label="Номинации"></nav>
+
+    <!-- Текущий статус экрана ТВ -->
+    <div class="tv-mirror-card">
+      <div class="mirror-top">
+        <span class="mirror-badge">НА ЭКРАНЕ ТВ</span>
+        <span id="mirror-scene-tag" class="mirror-scene-tag">Ожидание</span>
+      </div>
+      <div id="mirror-main-text" class="mirror-main-text">Подключение к телевизору...</div>
+      <div id="mirror-sub-text" class="mirror-sub-text">Нажмите «Начать шоу» чтобы вывести заставку</div>
+    </div>
+
+    <!-- Главная кнопка сценария + Назад -->
+    <div class="primary-deck">
+      <button id="btn-step-prev" class="btn-back-square" aria-label="Назад">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <button id="btn-step-next" class="btn-primary-big">
+        <span id="btn-step-next-label">▶ НАЧАТЬ НОМИНАЦИЮ</span>
+      </button>
+    </div>
+
+    <!-- Быстрый переход по шагам текущей номинации -->
+    <div class="quick-steps-wrap">
+      <div class="section-caption">БЫСТРЫЙ ПЕРЕХОД</div>
+      <div class="quick-steps-grid">
+        <button class="step-pill" data-scene="intro">Заставка</button>
+        <button class="step-pill" data-scene="nominee" data-nominee="0">1</button>
+        <button class="step-pill" data-scene="nominee" data-nominee="1">2</button>
+        <button class="step-pill" data-scene="nominee" data-nominee="2">3</button>
+        <button class="step-pill" data-scene="nominee" data-nominee="3">4</button>
+        <button class="step-pill" data-scene="lineup">4 портрета</button>
+      </div>
+    </div>
+
+    <!-- Управление видео/моментами (активно при показе номинанта) -->
+    <section id="media-deck" class="remote-card hidden">
+      <div class="card-head-row">
+        <span class="section-caption">МЕДИА НА ТВ</span>
+        <span id="remote-video-timer" class="video-timer-pill">00:00 / 00:00</span>
+      </div>
+
+      <div class="video-progress-bar">
+        <div id="remote-video-progress" class="video-progress-fill"></div>
+      </div>
+
+      <div id="media-controls-row" class="media-btn-row">
+        <button id="btn-vid-toggle" class="deck-btn">⏯ Пауза / Плей</button>
+        <button id="btn-vid-restart" class="deck-btn">↺ Сначала</button>
+        <button id="btn-vid-mute" class="deck-btn">🔊 Звук ТВ</button>
+      </div>
+
+      <div id="moments-nav-row" class="moments-nav-row hidden">
+        <button id="btn-moment-prev" class="deck-btn">‹ Пред. момент</button>
+        <span id="moment-counter-label" class="moment-counter-label">1 / 2</span>
+        <button id="btn-moment-next" class="deck-btn">След. момент ›</button>
+      </div>
+    </section>
+
+    <!-- Блок открытия конверта / выбора победителя -->
+    <section id="envelope-deck" class="remote-card envelope-card">
+      <div class="card-head-row">
+        <div>
+          <span class="section-caption">🏆 КОНВЕРТ • ПОБЕДИТЕЛЬ</span>
+          <div class="privacy-note">Не показывайте экран телефона залу</div>
+        </div>
+        <label class="instant-toggle">
+          <input id="chk-instant-reveal" type="checkbox">
+          <span>1 клик</span>
+        </label>
+      </div>
+
+      <button id="btn-suspense-toggle" class="btn-suspense">
+        <span>🥁 БАРАБАННАЯ ДРОБЬ / САСПЕНС</span>
+      </button>
+
+      <div id="winner-candidates-grid" class="winner-candidates-grid"></div>
+
+      <!-- Кнопка подтверждения (в безопасном режиме 2 клика) -->
+      <button id="btn-confirm-winner" class="btn-reveal-confirm hidden">
+        <span id="btn-confirm-winner-label">👑 ОТКРЫТЬ ПОБЕДИТЕЛЯ НА ТВ</span>
+      </button>
+
+      <!-- Действия после объявления победителя -->
+      <div id="post-winner-actions" class="post-winner-actions hidden">
+        <button id="btn-more-confetti" class="deck-btn">🎉 Конфетти</button>
+        <button id="btn-back-to-lineup" class="deck-btn">↩ К 4 портретам</button>
+      </div>
+    </section>
+
+    <!-- Нижняя панель навигации между номинациями -->
+    <footer class="remote-footer">
+      <button id="btn-prev-nomination" class="footer-nav-btn">⬅ Пред. номинация</button>
+      <button id="btn-next-nomination" class="footer-nav-btn">След. номинация ➡</button>
+    </footer>
+  </div>
+
+  <script src="js/show-data.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/remote.js"></script>
+</body>
+</html>

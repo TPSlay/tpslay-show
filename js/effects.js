@@ -1,9 +1,8 @@
 /**
- * TPSLAY 2026 — 21st.dev Visual FX Engine для экрана показа
- * 1. Velaris (WebGL Simplex Noise + Vignette + Film Grain)
- * 2. Shader Lines (@designali-in/shader-lines из TPSLAY 2026) — активен на заставке и победителе
- * 3. HyperText Scramble — дешифровка заголовков и имён
- * С автопаузой WebGL во время видео для плавности на Smart TV.
+ * TPSLAY 2026 — 21st.dev Visual FX Engine (оптимизировано для Smart TV и ПК)
+ * 1. Velaris — живой градиент на Simplex Noise (рендерится статично в буфер -> 0% нагрузки на GPU ТВ)
+ * 2. Shader Lines — лучевой мозаичный WebGL-шейдер (активен только на заставке/победителе, ~20 FPS)
+ * 3. HyperText Scramble — кибер-дешифровка заголовков
  */
 
 const TPSFX = (() => {
@@ -15,7 +14,7 @@ const TPSFX = (() => {
   `;
 
   const VELARIS_FRAGMENT = `
-    precision highp float;
+    precision mediump float;
     uniform vec2 resolution;
     uniform float time;
 
@@ -24,12 +23,7 @@ const TPSFX = (() => {
     vec3 permute(vec3 x) { return mod289(((x * 34.0) + 1.0) * x); }
 
     float snoise(vec2 v) {
-      const vec4 C = vec4(
-        0.211324865405187,
-        0.366025403784439,
-       -0.577350269189626,
-        0.024390243902439
-      );
+      const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
       vec2 i  = floor(v + dot(v, C.yy));
       vec2 x0 = v - i + dot(i, C.xx);
       vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
@@ -49,10 +43,6 @@ const TPSFX = (() => {
       g.x = a0.x * x0.x + h.x * x0.y;
       g.yz = a0.yz * x12.xz + h.yz * x12.yw;
       return 130.0 * dot(m, g);
-    }
-
-    float hash(vec2 p) {
-      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
     }
 
     void main() {
@@ -80,16 +70,12 @@ const TPSFX = (() => {
       float vignette = smoothstep(0.95, 0.2, dist);
       color *= (0.35 + 0.65 * vignette);
 
-      float grain = (hash(gl_FragCoord.xy + fract(time) * 100.0) - 0.5) * 0.032;
-      color += grain;
-
       gl_FragColor = vec4(max(color, 0.0), 1.0);
     }
   `;
 
-  // 21st.dev @designali-in/shader-lines (фирменные радиальные мозаичные лучи)
   const SHADER_LINES_FRAGMENT = `
-    precision highp float;
+    precision mediump float;
     uniform vec2 resolution;
     uniform float time;
     uniform float u_intensity;
@@ -102,19 +88,19 @@ const TPSFX = (() => {
       vec2 uv = (gl_FragCoord.xy * 2.0 - resolution.xy) / min(resolution.x, resolution.y);
 
       vec2 fMosaicScal = vec2(4.0, 2.0);
-      vec2 vScreenSize = vec2(256.0, 256.0);
+      vec2 vScreenSize = vec2(192.0, 192.0);
       uv.x = floor(uv.x * vScreenSize.x / fMosaicScal.x) / (vScreenSize.x / fMosaicScal.x);
       uv.y = floor(uv.y * vScreenSize.y / fMosaicScal.y) / (vScreenSize.y / fMosaicScal.y);
 
       float t = time * 0.06 + random(uv.x) * 0.35;
-      float lineWidth = 0.00085;
+      float lineWidth = 0.0009;
 
       vec3 color = vec3(0.0);
       for (int j = 0; j < 3; j++) {
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 4; i++) {
           float fi = float(i);
           float fj = float(j);
-          color[j] += lineWidth * (fi * fi) / max(0.004, abs(fract(t - 0.01 * fj + fi * 0.01) - length(uv)));
+          color[j] += lineWidth * (fi * fi) / max(0.005, abs(fract(t - 0.01 * fj + fi * 0.01) - length(uv)));
         }
       }
 
@@ -142,6 +128,7 @@ const TPSFX = (() => {
       antialias: false,
       depth: false,
       stencil: false,
+      preserveDrawingBuffer: true,
       powerPreference: "low-power"
     });
     if (!gl) return null;
@@ -150,6 +137,8 @@ const TPSFX = (() => {
       time: Math.random() * 10,
       speed: options.speed || 0.015,
       visible: options.startVisible !== false,
+      staticOnce: Boolean(options.staticOnce),
+      targetFps: options.targetFps || 24,
       targetIntensity: options.intensity ?? 0.0,
       currentIntensity: options.intensity ?? 0.0,
       contextLost: false,
@@ -212,10 +201,10 @@ const TPSFX = (() => {
 
     function resize() {
       if (state.contextLost) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, options.maxDpr || 0.75);
+      const scale = options.resolutionScale || 0.5;
       const rect = canvas.getBoundingClientRect();
-      const w = Math.max(2, Math.floor(rect.width * dpr));
-      const h = Math.max(2, Math.floor(rect.height * dpr));
+      const w = Math.max(2, Math.floor(rect.width * scale));
+      const h = Math.max(2, Math.floor(rect.height * scale));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
@@ -243,26 +232,34 @@ const TPSFX = (() => {
       window.addEventListener("resize", resize);
     }
 
-    function loop() {
+    drawFrame();
+
+    if (!state.staticOnce) {
+      let lastTs = 0;
+      const frameInterval = 1000 / state.targetFps;
+
+      function loop(ts) {
+        requestAnimationFrame(loop);
+        if (document.hidden || state.contextLost || pausedForVideo) return;
+        if (!state.visible && state.currentIntensity < 0.01) return;
+        if (ts - lastTs < frameInterval) return;
+        lastTs = ts;
+        state.currentIntensity += (state.targetIntensity - state.currentIntensity) * 0.16;
+        state.time += state.speed;
+        drawFrame();
+      }
       requestAnimationFrame(loop);
-      if (document.hidden || state.contextLost || pausedForVideo) return;
-      state.currentIntensity += (state.targetIntensity - state.currentIntensity) * 0.08;
-      if (!state.visible && state.currentIntensity < 0.01) return;
-      state.time += state.speed;
-      drawFrame();
     }
 
-    drawFrame();
-    loop();
     return state;
   }
 
   const SCRAMBLE_CHARS = "АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЭЮЯ0123456789#%*+";
 
-  function scrambleText(element, finalText, durationMs = 520) {
+  function scrambleText(element, finalText, durationMs = 460) {
     if (!element) return;
     const text = String(finalText);
-    const totalFrames = Math.max(10, Math.round(durationMs / 28));
+    const totalFrames = Math.max(8, Math.round(durationMs / 34));
     let frame = 0;
 
     if (element._scrambleTimer) clearInterval(element._scrambleTimer);
@@ -281,7 +278,7 @@ const TPSFX = (() => {
         clearInterval(element._scrambleTimer);
         element.textContent = text;
       }
-    }, 28);
+    }, 34);
   }
 
   function setVideoPlaying(isPlaying) {
@@ -300,15 +297,18 @@ const TPSFX = (() => {
   }
 
   function boot() {
+    // Рисуем Velaris 1 раз на старте/ресайзе — красивый фон без постоянного расхода GPU
     mountShader(document.getElementById("velaris-bg-canvas"), VELARIS_FRAGMENT, {
-      speed: 0.015,
-      maxDpr: 0.75,
+      resolutionScale: 0.35,
+      staticOnce: true,
       startVisible: true
     });
 
+    // Shader Lines работает только на заставке/победителе в лёгком режиме 20 FPS
     shaderLinesState = mountShader(document.getElementById("stage-shader-canvas"), SHADER_LINES_FRAGMENT, {
-      speed: 0.055,
-      maxDpr: 0.9,
+      resolutionScale: 0.4,
+      speed: 0.08,
+      targetFps: 20,
       startVisible: false,
       intensity: 0.0
     });

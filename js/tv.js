@@ -219,7 +219,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ambientRaf = null;
         return;
       }
-      if (ts - lastAmbientDraw >= 50) {
+      if (ts - lastAmbientDraw >= 160) {
         lastAmbientDraw = ts;
         drawAmbientFrame();
       }
@@ -255,8 +255,25 @@ document.addEventListener("DOMContentLoaded", () => {
     nomineeVideo.dataset.aspect = mode;
   }
 
+  let waitingSpinnerTimer = null;
+
+  function showVideoLoadingSoon() {
+    clearTimeout(waitingSpinnerTimer);
+    waitingSpinnerTimer = setTimeout(() => {
+      if (!nomineeVideo.paused && nomineeVideo.readyState < 3) {
+        videoLoadingOverlay.classList.remove("hidden");
+      }
+    }, 800);
+  }
+
+  function hideVideoLoading() {
+    clearTimeout(waitingSpinnerTimer);
+    videoLoadingOverlay.classList.add("hidden");
+  }
+
   function stopVideoPlayback() {
     clearAmbientCanvas();
+    hideVideoLoading();
     TPSFX.setVideoPlaying(false);
     nomineeVideo.pause();
     nomineeVideo.removeAttribute("src");
@@ -634,11 +651,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // ================= ВИДЕО СОБЫТИЯ =================
+  // ================= ВИДЕО СОБЫТИЯ =================
   nomineeVideo.addEventListener("loadedmetadata", () => {
     applyVideoAspectFraming();
   });
 
   nomineeVideo.addEventListener("loadeddata", () => {
+    hideVideoLoading();
     drawAmbientFrame();
   });
 
@@ -647,16 +666,20 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   nomineeVideo.addEventListener("canplay", () => {
-    videoLoadingOverlay.classList.add("hidden");
+    hideVideoLoading();
     drawAmbientFrame();
   });
 
+  nomineeVideo.addEventListener("canplaythrough", () => {
+    hideVideoLoading();
+  });
+
   nomineeVideo.addEventListener("waiting", () => {
-    videoLoadingOverlay.classList.remove("hidden");
+    showVideoLoadingSoon();
   });
 
   nomineeVideo.addEventListener("playing", () => {
-    videoLoadingOverlay.classList.add("hidden");
+    hideVideoLoading();
     state.videoPlaying = true;
     TPSFX.setVideoPlaying(true);
     drawAmbientFrame();
@@ -664,6 +687,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   nomineeVideo.addEventListener("pause", () => {
+    hideVideoLoading();
     state.videoPlaying = false;
     TPSFX.setVideoPlaying(false);
     stopAmbientLoop();
@@ -672,6 +696,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let lastTimeBroadcast = 0;
 
   nomineeVideo.addEventListener("timeupdate", () => {
+    hideVideoLoading();
     const cur = nomineeVideo.currentTime || 0;
     const dur = nomineeVideo.duration || 0;
     state.videoTime = cur;
@@ -688,6 +713,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   nomineeVideo.addEventListener("ended", () => {
+    hideVideoLoading();
     state.videoPlaying = false;
     state.videoEnded = true;
     TPSFX.setVideoPlaying(false);
@@ -1233,11 +1259,16 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    const concurrency = Math.min(4, tasks.length);
+    const concurrency = Math.min(2, tasks.length);
     await Promise.all(Array.from({ length: concurrency }, () => worker()));
 
+    const cachedTotal = PRELOADED_BLOB_MAP.size;
     if (preloadCurrentFile) {
-      preloadCurrentFile.textContent = "Все материалы загружены в память!";
+      preloadCurrentFile.textContent = `Готово! В памяти: ${cachedTotal} из ${total} файлов`;
+    }
+    if (lobbyPreloadStatus) {
+      const mb = (loadedBytes / (1024 * 1024)).toFixed(1);
+      lobbyPreloadStatus.textContent = `${cachedTotal}/${total} (${mb} МБ)`;
     }
     if (lobbyPreloadPill) {
       lobbyPreloadPill.classList.add("has-remotes");

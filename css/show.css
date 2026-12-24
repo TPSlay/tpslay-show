@@ -1375,6 +1375,55 @@ html, body {
   overflow: hidden;
 }
 
+.lineup-card-result {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lineup-result-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lineup-result-pct {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(20px, 2vw, 30px);
+  color: #FFFFFF;
+}
+
+.lineup-card.is-result-leader .lineup-result-pct {
+  color: var(--rzd-red-bright);
+}
+
+.lineup-result-votes {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.lineup-result-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.lineup-result-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #991111, #E21A1A, #ff5e5e);
+  transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .lineup-suspense-banner {
   flex-shrink: 0;
   margin: 14px auto 0;
@@ -1574,6 +1623,66 @@ html, body {
 
 #scene-winner.active .winner-tagline {
   animation: blurFadeUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.34s backwards;
+}
+
+.winner-result-box {
+  width: min(460px, 100%);
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: rgba(18, 18, 26, 0.86);
+  border: 1px solid rgba(226, 26, 26, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#scene-winner.active .winner-result-box {
+  animation: blurFadeUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.38s backwards;
+}
+
+.winner-result-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.winner-result-label {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(11px, 1vw, 14px);
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+.winner-result-percent {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(28px, 3vw, 44px);
+  line-height: 1;
+  color: var(--rzd-red-bright);
+}
+
+.winner-result-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.winner-result-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #991111, #E21A1A, #ff5e5e);
+  transition: width 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.winner-result-votes {
+  font-size: 13px;
+  font-weight: 700;
+  color: #D4D4D8;
 }
 
 .winner-footer-badge {

@@ -40,7 +40,7 @@ const SHOW_NOMINATIONS = [
         "moments": [
           {
             "type": "video",
-            "src": "assets/video/bakalev_sonya.mp4",
+            "src": "assets/video/bak_sonya.mp4",
             "title": "Сон в позе мыслителя",
             "caption": "Архивный момент ТПС-108"
           }
@@ -51,7 +51,14 @@ const SHOW_NOMINATIONS = [
         "name": "Бауржан Нурмашев",
         "tagline": "Спит с открытыми глазами и кивает в такт словам препода",
         "photo": "assets/nominees/Nurmashev.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/nur_sonya.MP4",
+            "title": "ахуеваю",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       },
       {
         "id": "nom_1_3",
@@ -88,7 +95,14 @@ const SHOW_NOMINATIONS = [
         "name": "Максим Рыжов",
         "tagline": "Приносит на пары контейнер с тремя сменами блюд",
         "photo": "assets/nominees/Ryzhov.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/ryzh_objora.mp4",
+            "title": "кушаю да нет",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       },
       {
         "id": "nom_2_3",
@@ -153,7 +167,14 @@ const SHOW_NOMINATIONS = [
         "name": "Олег Мясников",
         "tagline": "«Я не пил, я просто устал и глаза слипаются»",
         "photo": "assets/nominees/Myasnikov.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/myas_pizdabol.mp4",
+            "title": "да че вы наговариваете",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       }
     ]
   },
@@ -220,21 +241,42 @@ const SHOW_NOMINATIONS = [
         "name": "Матвей Веснин",
         "tagline": "Каждый месяц новый гаджет с яблоком на крышке",
         "photo": "assets/nominees/Vesnin.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/ves_major.mp4",
+            "title": "на мопэде",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       },
       {
         "id": "nom_5_3",
         "name": "Бауржан Нурмашев",
         "tagline": "Кофе только из спешелти-кофеен, обед — только в ресторанах",
         "photo": "assets/nominees/Nurmashev.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/nur_major.mp4",
+            "title": "проебал",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       },
       {
         "id": "nom_5_4",
         "name": "Максим Рыжов",
         "tagline": "Вайб будущего топ-менеджера РЖД уже на третьем курсе",
         "photo": "assets/nominees/Ryzhov.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/ryzh_major.mp4",
+            "title": "я купил",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       }
     ]
   },
@@ -250,7 +292,14 @@ const SHOW_NOMINATIONS = [
         "name": "Максим Владимиров",
         "tagline": "Напомнил преподу спросить домашку, которую никто не сделал",
         "photo": "assets/nominees/Vladimirov.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/vlad_mraz.mp4",
+            "title": "ааа",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       },
       {
         "id": "nom_6_2",
@@ -271,7 +320,14 @@ const SHOW_NOMINATIONS = [
         "name": "Максим Рыжов",
         "tagline": "Скидывает в чат ответы с ошибками и смотрит на реакцию",
         "photo": "assets/nominees/Ryzhov.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/ryzh_mraz.mp4",
+            "title": "ебать я мразь",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       }
     ]
   },
@@ -315,7 +371,14 @@ const SHOW_NOMINATIONS = [
         "name": "Сергей Шахов",
         "tagline": "Главный узел связи всех чатов и пересылок института",
         "photo": "assets/nominees/Shahov.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/shah_spletnik.MOV",
+            "title": "я так хочу...",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       }
     ]
   },
@@ -359,7 +422,14 @@ const SHOW_NOMINATIONS = [
         "name": "Виктор Бакалев",
         "tagline": "Кастомный стритвир и самый свежий дроп кроссовок",
         "photo": "assets/nominees/Bakalev.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/bak_stilyaga.mp4",
+            "title": "oh yes baby",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       }
     ]
   },
@@ -375,28 +445,56 @@ const SHOW_NOMINATIONS = [
         "name": "Дергач Кирилл & Максим Рыжов",
         "tagline": "Синхронное закатывание глаз на первой паре в субботу",
         "photo": "assets/nominees/Dergach_Ryzhov.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/ryzh_derg.mp4",
+            "title": "fuck you",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       },
       {
         "id": "nom_9_2",
         "name": "Павел Штакин & Сергей Шахов",
         "tagline": "Идеальный тандем по разделению конспектов и домашек",
         "photo": "assets/nominees/Shtakin_Shahov.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/shtakin_shahov.mp4",
+            "title": "на автомабайле",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       },
       {
         "id": "nom_9_3",
         "name": "Дмитрий Стрельников & Матвей Веснин",
         "tagline": "Бро-союз, неразлучный со времен первой линейки первого курса",
         "photo": "assets/nominees/Strelnikov_Vesnin.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/ves_str.mp4",
+            "title": "дебил блять",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       },
       {
         "id": "nom_9_4",
         "name": "Максим Рыжов & Кирилл Скрыпников",
         "tagline": "Главная романтическая интрига весеннего семестра",
         "photo": "assets/nominees/Ryzhov_Skrypnikov.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/ryzh_skr.mp4",
+            "title": "мы",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       }
     ]
   },
@@ -412,7 +510,14 @@ const SHOW_NOMINATIONS = [
         "name": "Алексей Бурыкин",
         "tagline": "Пришёл на пару не в тот корпус и понял это только к концу лекции",
         "photo": "assets/nominees/Burikin.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/bur_eblan.mp4",
+            "title": "нет",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       },
       {
         "id": "nom_10_2",
@@ -433,7 +538,14 @@ const SHOW_NOMINATIONS = [
         "name": "Бауржан Нурмашев",
         "tagline": "Случайно удалил курсач за 5 минут до отправки и создал новый",
         "photo": "assets/nominees/Nurmashev.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/nur_eblan.mp4",
+            "title": "так получилось",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       }
     ]
   },
@@ -449,7 +561,14 @@ const SHOW_NOMINATIONS = [
         "name": "Матвей Веснин",
         "tagline": "Бас, от которого вибрируют стекла в аудитории 402",
         "photo": "assets/nominees/Vesnin.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/ves_golos.mp4",
+            "title": "эта я паю",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       },
       {
         "id": "nom_11_2",
@@ -514,7 +633,14 @@ const SHOW_NOMINATIONS = [
         "name": "Максим Владимиров",
         "tagline": "Решает задачу повышенной сложности пока препод чертит схему",
         "photo": "assets/nominees/Vladimirov.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/vlad_geniy.mp4",
+            "title": "storm",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       },
       {
         "id": "nom_12_4",
@@ -544,7 +670,14 @@ const SHOW_NOMINATIONS = [
         "name": "Матвей Веснин",
         "tagline": "Одной фразой срывает пары и отправляет всю группу под стол",
         "photo": "assets/nominees/Vesnin.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/ves_mem.mp4",
+            "title": "случайно",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       },
       {
         "id": "nom_13_3",
@@ -558,7 +691,14 @@ const SHOW_NOMINATIONS = [
         "name": "Максим Владимиров",
         "tagline": "Живой шаблон мема в любой жизненной ситуации",
         "photo": "assets/nominees/Vladimirov.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/vlad_mem.mp4",
+            "title": "я мем я мем дааа",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       }
     ]
   },
@@ -574,7 +714,14 @@ const SHOW_NOMINATIONS = [
         "name": "Максим Владимиров",
         "tagline": "Заходит в аудиторию как рок-звезда на стадион",
         "photo": "assets/nominees/Vladimirov.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/vlad_harizma.mp4",
+            "title": "rockstar",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       },
       {
         "id": "nom_14_2",
@@ -602,7 +749,14 @@ const SHOW_NOMINATIONS = [
         "name": "Матвей Веснин",
         "tagline": "Обаяние 100-го уровня: даже строгие преподы улыбаются",
         "photo": "assets/nominees/Vesnin.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/ves_harizma.mp4",
+            "title": "завожу",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       }
     ]
   },
@@ -707,7 +861,14 @@ const SHOW_NOMINATIONS = [
         "name": "Алексей Бурыкин",
         "tagline": "От скромного парня с задней парты до души любой вечеринки",
         "photo": "assets/nominees/Burikin.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/bur_per.mp4",
+            "title": "да",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       },
       {
         "id": "nom_16_2",
@@ -728,7 +889,14 @@ const SHOW_NOMINATIONS = [
         "name": "Бауржан Нурмашев",
         "tagline": "Прокачался в качалке так, что парты трещат",
         "photo": "assets/nominees/Nurmashev.png",
-        "moments": []
+        "moments": [
+          {
+            "type": "video",
+            "src": "assets/video/nur_perevoploshenie.mp4",
+            "title": "помаленечку",
+            "caption": "Архивный момент ТПС-108"
+          }
+        ]
       }
     ]
   },

@@ -4,6 +4,7 @@
 
 document.addEventListener("DOMContentLoaded", () => {
   const RECENT_ROOM_KEY = "tpslay2026_remote_recent_room";
+  const MANUAL_RESULTS_KEY = "tpslay2026_manual_results";
 
   // Оптимистичное локальное зеркало состояния ТВ
   const tvState = {
@@ -21,6 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
     videoTime: 0,
     videoDuration: 0,
     suspense: false,
+    showLineupResults: false,
     winnerIndex: null,
     sfxEnabled: true,
     announcedWinners: {},
@@ -30,6 +32,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let syncSession = null;
   let stagedWinnerIdx = null;
   let lastRenderedNomIdx = -1;
+  let localResultsByNom = loadManualResults();
 
   // ================= DOM ЭЛЕМЕНТЫ =================
   const connectScreen = document.getElementById("remote-connect-screen");
@@ -81,7 +84,34 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnPrevNomination = document.getElementById("btn-prev-nomination");
   const btnNextNomination = document.getElementById("btn-next-nomination");
 
+  const sheetSyncBadge = document.getElementById("sheet-sync-badge");
+  const btnRefreshSheet = document.getElementById("btn-refresh-sheet");
+  const btnToggleLineupPct = document.getElementById("btn-toggle-lineup-pct");
+  const manualPctForm = document.getElementById("manual-pct-form");
+  const inputManualPct = document.getElementById("input-manual-pct");
+
   // ================= УТИЛИТЫ =================
+  function loadManualResults() {
+    try {
+      const raw = localStorage.getItem(MANUAL_RESULTS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveManualResults() {
+    try {
+      localStorage.setItem(MANUAL_RESULTS_KEY, JSON.stringify(localResultsByNom));
+    } catch {}
+  }
+
+  function mergeResults(incoming) {
+    if (!incoming) return;
+    for (const [nomId, map] of Object.entries(incoming)) {
+      localResultsByNom[nomId] = { ...(localResultsByNom[nomId] || {}), ...(map || {}) };
+    }
+  }
   function buzz(ms = 16) {
     try {
       navigator.vibrate?.(ms);
@@ -152,20 +182,40 @@ document.addEventListener("DOMContentLoaded", () => {
         img.alt = n.name;
         applySmartImage(img, n.photo, n.name);
 
+        const info = document.createElement("div");
+        info.className = "winner-cand-info";
+
         const span = document.createElement("span");
         span.className = "winner-cand-name";
         span.textContent = `${idx + 1}. ${n.name}`;
 
-        btn.append(img, span);
+        const pctSpan = document.createElement("span");
+        pctSpan.className = "winner-cand-pct hidden";
+        pctSpan.dataset.nomineeId = n.id;
+
+        info.append(span, pctSpan);
+        btn.append(img, info);
         btn.addEventListener("click", () => onWinnerCandidateTap(idx));
         winnerCandidatesGrid.appendChild(btn);
       });
     }
 
+    const nomResults = localResultsByNom[nom.id] || {};
     const liveWinIdx = tvState.scene === "winner" ? tvState.winnerIndex : tvState.announcedWinners[nom.id];
     winnerCandidatesGrid.querySelectorAll(".winner-cand-btn").forEach((el, idx) => {
       el.classList.toggle("is-staged", idx === stagedWinnerIdx);
       el.classList.toggle("is-live-winner", idx === liveWinIdx);
+      const n = nom.nominees[idx];
+      const pctEl = el.querySelector(".winner-cand-pct");
+      const r = n ? nomResults[n.id] : null;
+      if (pctEl) {
+        if (r && r.percent) {
+          pctEl.textContent = Number.isFinite(r.votes) ? `${r.percent} (${r.votes} гол.)` : r.percent;
+          pctEl.classList.remove("hidden");
+        } else {
+          pctEl.classList.add("hidden");
+        }
+      }
     });
 
     if (stagedWinnerIdx !== null && nom.nominees[stagedWinnerIdx]) {
@@ -310,6 +360,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     btnSfxToggle.classList.toggle("is-off", !tvState.sfxEnabled);
     btnSfxToggle.textContent = tvState.sfxEnabled ? "🔊 SFX" : "🔇 SFX";
+    btnToggleLineupPct.classList.toggle("is-active", Boolean(tvState.showLineupResults));
+    btnToggleLineupPct.textContent = tvState.showLineupResults ? "📊 Скрыть % на 4" : "📊 % на 4 портретах";
 
     renderWinnerCandidates(false);
   }
@@ -349,7 +401,29 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     syncSession.sendCommand({ type: "REQUEST_STATE" });
+    if (Object.keys(localResultsByNom).length > 0) {
+      syncSession.sendCommand({ type: "SET_RESULTS", resultsByNom: localResultsByNom });
+    }
+    refreshSheetResults();
     renderUI();
+  }
+
+  async function refreshSheetResults() {
+    if (typeof TPSResults === "undefined") return;
+    sheetSyncBadge.classList.remove("is-ok");
+    sheetSyncBadge.textContent = "Загрузка...";
+    const res = await TPSResults.fetchFromGoogleSheet();
+    if (res.ok) {
+      mergeResults(res.resultsByNom);
+      sheetSyncBadge.classList.add("is-ok");
+      sheetSyncBadge.textContent = `Таблица: ${res.nominationsLoaded}/18`;
+      if (syncSession) {
+        syncSession.sendCommand({ type: "SET_RESULTS", resultsByNom: localResultsByNom });
+      }
+      renderUI();
+    } else {
+      sheetSyncBadge.textContent = "Доступ закрыт (введите % вручную)";
+    }
   }
 
   // ================= ОБРАБОТЧИКИ КНОПОК =================
@@ -459,6 +533,53 @@ document.addEventListener("DOMContentLoaded", () => {
   btnNextNomination.addEventListener("click", () => {
     stagedWinnerIdx = null;
     send({ type: "NEXT_NOMINATION" });
+  });
+
+  btnRefreshSheet.addEventListener("click", () => {
+    buzz(14);
+    refreshSheetResults();
+  });
+
+  btnToggleLineupPct.addEventListener("click", () => {
+    tvState.showLineupResults = !tvState.showLineupResults;
+    send({ type: "TOGGLE_LINEUP_RESULTS", show: tvState.showLineupResults });
+    renderUI();
+  });
+
+  manualPctForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const raw = String(inputManualPct.value || "").trim();
+    const parsed = TPSResults.parsePercentValue(raw, raw.includes("%") ? raw : `${raw}%`);
+    if (!parsed) return;
+
+    const nom = getCurrentNom();
+    let targetIdx = stagedWinnerIdx;
+    if (targetIdx === null) {
+      if (tvState.scene === "winner" && Number.isInteger(tvState.winnerIndex)) {
+        targetIdx = tvState.winnerIndex;
+      } else if (Number.isInteger(tvState.announcedWinners[nom.id])) {
+        targetIdx = tvState.announcedWinners[nom.id];
+      } else {
+        targetIdx = tvState.nomineeIndex;
+      }
+    }
+    const targetNominee = nom.nominees[targetIdx];
+    if (!targetNominee) return;
+
+    if (!localResultsByNom[nom.id]) localResultsByNom[nom.id] = {};
+    localResultsByNom[nom.id][targetNominee.id] = {
+      votes: localResultsByNom[nom.id][targetNominee.id]?.votes ?? null,
+      percent: parsed.percent,
+      percentNum: parsed.percentNum
+    };
+    saveManualResults();
+    send({
+      type: "SET_RESULTS",
+      resultsByNom: { [nom.id]: { [targetNominee.id]: localResultsByNom[nom.id][targetNominee.id] } }
+    });
+    inputManualPct.value = "";
+    buzz(20);
+    renderUI();
   });
 
   // ================= СТАРТ =================

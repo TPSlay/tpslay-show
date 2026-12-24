@@ -154,6 +154,24 @@
       </div>
     </section>
 
+    <!-- Блок результатов голосования (проценты из таблицы или вручную) -->
+    <section class="remote-card results-card">
+      <div class="card-head-row">
+        <span class="section-caption">📊 ПРОЦЕНТЫ ГОЛОСОВАНИЯ</span>
+        <span id="sheet-sync-badge" class="sheet-sync-badge">Проверка...</span>
+      </div>
+
+      <div class="results-actions-row">
+        <button id="btn-refresh-sheet" class="deck-btn">🔄 Из таблицы</button>
+        <button id="btn-toggle-lineup-pct" class="deck-btn">📊 % на 4 портретах</button>
+      </div>
+
+      <form id="manual-pct-form" class="manual-pct-row">
+        <input id="input-manual-pct" type="number" step="0.1" min="0" max="100" placeholder="% победителя (напр. 62.5)">
+        <button type="submit" class="deck-btn">Задать %</button>
+      </form>
+    </section>
+
     <!-- Нижняя панель навигации между номинациями -->
     <footer class="remote-footer">
       <button id="btn-prev-nomination" class="footer-nav-btn">⬅ Пред. номинация</button>
@@ -162,6 +180,7 @@
   </div>
 
   <script src="js/show-data.js"></script>
+  <script src="js/results.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/remote.js"></script>
 </body>

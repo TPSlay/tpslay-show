@@ -292,6 +292,17 @@
                 Засыпает ещё до того, как лектор открыл презентацию
               </p>
 
+              <div id="winner-result-box" class="winner-result-box hidden">
+                <div class="winner-result-head">
+                  <span class="winner-result-label">РЕЗУЛЬТАТ ГОЛОСОВАНИЯ</span>
+                  <strong id="winner-result-percent" class="winner-result-percent">0%</strong>
+                </div>
+                <div class="winner-result-track">
+                  <div id="winner-result-fill" class="winner-result-fill"></div>
+                </div>
+                <div id="winner-result-votes" class="winner-result-votes hidden"></div>
+              </div>
+
               <div class="winner-footer-badge">
                 <span>ОФИЦИАЛЬНЫЙ ЛАУРЕАТ ГРУППЫ ТПС-108</span>
               </div>
@@ -330,6 +341,7 @@
   </div>
 
   <script src="js/show-data.js"></script>
+  <script src="js/results.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/effects.js"></script>

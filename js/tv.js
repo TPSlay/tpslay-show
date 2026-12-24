@@ -13,6 +13,8 @@ document.addEventListener("DOMContentLoaded", () => {
     nomineeIndex: 0,
     momentIndex: 0,
     suspense: false,
+    showLineupResults: false,
+    resultsByNom: {}, // { [nomId]: { [nomineeId]: { votes, percent, percentNum } } }
     winnerIndex: null,
     videoPlaying: false,
     videoMuted: false,
@@ -123,6 +125,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const winnerPortraitImg = document.getElementById("winner-portrait-img");
   const winnerName = document.getElementById("winner-name");
   const winnerTagline = document.getElementById("winner-tagline");
+  const winnerResultBox = document.getElementById("winner-result-box");
+  const winnerResultPercent = document.getElementById("winner-result-percent");
+  const winnerResultFill = document.getElementById("winner-result-fill");
+  const winnerResultVotes = document.getElementById("winner-result-votes");
 
   // Сцена Финал
   const finaleWinnersGrid = document.getElementById("finale-winners-grid");
@@ -567,10 +573,17 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderLineupScene(nom, playSound) {
     lineupNomTitle.textContent = nom.title;
     lineupGrid.innerHTML = "";
+    const nomResults = state.resultsByNom[nom.id] || {};
+    const pctValues = Object.values(nomResults).map((r) => Number(r?.percentNum) || 0);
+    const maxPct = pctValues.length ? Math.max(...pctValues) : 0;
 
     nom.nominees.forEach((n, idx) => {
+      const res = nomResults[n.id];
+      const isLeader = state.showLineupResults && res && maxPct > 0 && res.percentNum === maxPct;
+
       const card = document.createElement("div");
       card.className = "lineup-card";
+      if (isLeader) card.classList.add("is-result-leader");
       card.style.animationDelay = `${idx * 105}ms`;
 
       const img = document.createElement("img");
@@ -595,6 +608,37 @@ document.addEventListener("DOMContentLoaded", () => {
       tagEl.textContent = n.tagline;
       body.append(nameEl, tagEl);
 
+      if (state.showLineupResults && res && res.percent) {
+        const resWrap = document.createElement("div");
+        resWrap.className = "lineup-card-result";
+
+        const row = document.createElement("div");
+        row.className = "lineup-result-row";
+        const pctEl = document.createElement("span");
+        pctEl.className = "lineup-result-pct";
+        pctEl.textContent = res.percent;
+        row.appendChild(pctEl);
+
+        if (Number.isFinite(res.votes)) {
+          const votesEl = document.createElement("span");
+          votesEl.className = "lineup-result-votes";
+          votesEl.textContent = `${res.votes} гол.`;
+          row.appendChild(votesEl);
+        }
+
+        const track = document.createElement("div");
+        track.className = "lineup-result-track";
+        const fill = document.createElement("div");
+        fill.className = "lineup-result-fill";
+        track.appendChild(fill);
+        resWrap.append(row, track);
+        body.appendChild(resWrap);
+
+        requestAnimationFrame(() => {
+          fill.style.width = `${Math.max(0, Math.min(100, res.percentNum || 0))}%`;
+        });
+      }
+
       card.append(img, scrim, num, body);
       lineupGrid.appendChild(card);
     });
@@ -610,6 +654,24 @@ document.addEventListener("DOMContentLoaded", () => {
     TPSFX.scrambleText(winnerName, winner.name, 650);
     winnerTagline.textContent = winner.tagline;
     applySmartImage(winnerPortraitImg, winner.winnerPhoto || winner.photo, winner.name);
+
+    const res = state.resultsByNom[nom.id]?.[winner.id];
+    if (res && res.percent) {
+      winnerResultBox.classList.remove("hidden");
+      winnerResultPercent.textContent = res.percent;
+      winnerResultFill.style.width = "0%";
+      requestAnimationFrame(() => {
+        winnerResultFill.style.width = `${Math.max(0, Math.min(100, res.percentNum || 0))}%`;
+      });
+      if (Number.isFinite(res.votes)) {
+        winnerResultVotes.textContent = `${res.votes} голосов`;
+        winnerResultVotes.classList.remove("hidden");
+      } else {
+        winnerResultVotes.classList.add("hidden");
+      }
+    } else {
+      winnerResultBox.classList.add("hidden");
+    }
 
     state.announcedWinners[nom.id] = idx;
 
@@ -983,6 +1045,30 @@ document.addEventListener("DOMContentLoaded", () => {
       case "TOGGLE_QR":
         tvQrModal.classList.toggle("hidden");
         break;
+
+      case "SET_RESULTS": {
+        if (cmd.resultsByNom && typeof cmd.resultsByNom === "object") {
+          for (const [nomId, map] of Object.entries(cmd.resultsByNom)) {
+            state.resultsByNom[nomId] = { ...(state.resultsByNom[nomId] || {}), ...(map || {}) };
+          }
+          if (state.scene === "lineup") {
+            renderLineupScene(getCurrentNomination(), false);
+          } else if (state.scene === "winner") {
+            renderWinnerScene(getCurrentNomination(), false);
+          }
+          publishState(false);
+        }
+        break;
+      }
+
+      case "TOGGLE_LINEUP_RESULTS": {
+        state.showLineupResults = typeof cmd.show === "boolean" ? cmd.show : !state.showLineupResults;
+        if (state.scene === "lineup") {
+          renderLineupScene(getCurrentNomination(), false);
+        }
+        publishState(true);
+        break;
+      }
     }
   }
 
@@ -1015,6 +1101,7 @@ document.addEventListener("DOMContentLoaded", () => {
         videoTime: Math.floor(state.videoTime),
         videoDuration: Math.floor(state.videoDuration),
         suspense: state.suspense,
+        showLineupResults: state.showLineupResults,
         winnerIndex: state.winnerIndex,
         sfxEnabled: state.sfxEnabled,
         announcedWinners: state.announcedWinners
@@ -1123,6 +1210,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (clean.endsWith(".webm")) return "video/webm";
     if (clean.endsWith(".png")) return "image/png";
     if (clean.endsWith(".jpg") || clean.endsWith(".jpeg")) return "image/jpeg";
+    if (clean.endsWith(".gif")) return "image/gif";
     if (clean.endsWith(".webp")) return "image/webp";
     if (headerType && /^(video|image)\//i.test(headerType)) return headerType;
     return "application/octet-stream";
@@ -1155,10 +1243,13 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    return [...videos, ...gallery, ...portraits];
+    return [...gallery, ...portraits, ...videos];
   }
 
-  async function fetchIntoBlob(src, onChunk) {
+  const MAX_BLOB_RAM_BYTES = 62 * 1024 * 1024;
+  let blobRamBytes = 0;
+
+  async function fetchIntoBlob(src, kind, onChunk) {
     const tryUrls = [src];
     const fb = getFallbackAssetUrl(src);
     if (fb) tryUrls.push(fb);
@@ -1169,25 +1260,34 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!res.ok) continue;
 
         const mime = inferMimeType(src, res.headers.get("content-type"));
+        const chunks = [];
+        let fileBytes = 0;
+
         if (res.body && typeof res.body.getReader === "function") {
           const reader = res.body.getReader();
-          const chunks = [];
           while (true) {
             const { done, value } = await reader.read();
             if (done) break;
             if (value) {
               chunks.push(value);
+              fileBytes += value.byteLength;
               onChunk(value.byteLength);
             }
           }
+        } else {
+          const buf = await res.arrayBuffer();
+          fileBytes = buf.byteLength;
+          chunks.push(buf);
+          onChunk(fileBytes);
+        }
+
+        // Картинки всегда держим в RAM; видео — в пределах безопасного лимита 62 МБ, остальные остаются в HTTP-кэше браузера
+        if (kind !== "video" || blobRamBytes + fileBytes <= MAX_BLOB_RAM_BYTES) {
+          blobRamBytes += fileBytes;
           const blob = new Blob(chunks, { type: mime });
           return URL.createObjectURL(blob);
         }
-
-        const buf = await res.arrayBuffer();
-        onChunk(buf.byteLength);
-        const blob = new Blob([buf], { type: mime });
-        return URL.createObjectURL(blob);
+        return "__http_cached__";
       } catch {}
     }
     return null;
@@ -1241,18 +1341,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
     updateProgressUI("Инициализация...");
 
+    let cachedFiles = 0;
+
     async function worker() {
       while (cursor < tasks.length) {
         const task = tasks[cursor++];
         if (!PRELOADED_BLOB_MAP.has(task.src)) {
           updateProgressUI(task.src);
-          const blobUrl = await fetchIntoBlob(task.src, (bytes) => {
+          const result = await fetchIntoBlob(task.src, task.kind, (bytes) => {
             loadedBytes += bytes;
             updateProgressUI(null);
           });
-          if (blobUrl) {
-            PRELOADED_BLOB_MAP.set(task.src, blobUrl);
+          if (result) {
+            cachedFiles++;
+            if (result !== "__http_cached__") {
+              PRELOADED_BLOB_MAP.set(task.src, result);
+            }
           }
+        } else {
+          cachedFiles++;
         }
         doneCount++;
         updateProgressUI(null);
@@ -1262,13 +1369,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const concurrency = Math.min(2, tasks.length);
     await Promise.all(Array.from({ length: concurrency }, () => worker()));
 
-    const cachedTotal = PRELOADED_BLOB_MAP.size;
     if (preloadCurrentFile) {
-      preloadCurrentFile.textContent = `Готово! В памяти: ${cachedTotal} из ${total} файлов`;
+      preloadCurrentFile.textContent = `Готово! Предзагружено: ${cachedFiles} из ${total} файлов`;
     }
     if (lobbyPreloadStatus) {
       const mb = (loadedBytes / (1024 * 1024)).toFixed(1);
-      lobbyPreloadStatus.textContent = `${cachedTotal}/${total} (${mb} МБ)`;
+      lobbyPreloadStatus.textContent = `${cachedFiles}/${total} (${mb} МБ)`;
     }
     if (lobbyPreloadPill) {
       lobbyPreloadPill.classList.add("has-remotes");
@@ -1278,10 +1384,23 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  async function loadSheetResultsOnTv() {
+    if (typeof TPSResults === "undefined") return;
+    const res = await TPSResults.fetchFromGoogleSheet();
+    if (res.ok && res.resultsByNom) {
+      for (const [nomId, map] of Object.entries(res.resultsByNom)) {
+        state.resultsByNom[nomId] = { ...(map || {}), ...(state.resultsByNom[nomId] || {}) };
+      }
+      if (state.scene === "lineup") renderLineupScene(getCurrentNomination(), false);
+      else if (state.scene === "winner") renderWinnerScene(getCurrentNomination(), false);
+    }
+  }
+
   // Инициализация
   if (lobbyBrandTitle) {
     TPSFX.scrambleText(lobbyBrandTitle, "TPSLAY 2026", 680);
   }
   startSync();
+  loadSheetResultsOnTv();
   startPreloadingAllMedia();
 });

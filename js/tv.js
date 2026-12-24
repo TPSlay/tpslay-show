@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
     momentIndex: 0,
     suspense: false,
     showLineupResults: false,
-    resultsByNom: {}, // { [nomId]: { [nomineeId]: { votes, percent, percentNum } } }
+    resultsByNom: typeof TPSResults !== "undefined" ? TPSResults.getEmbeddedResults() : {}, // { [nomId]: { [nomineeId]: { votes, percent, percentNum } } }
     winnerIndex: null,
     videoPlaying: false,
     videoMuted: false,
@@ -1384,23 +1384,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  async function loadSheetResultsOnTv() {
-    if (typeof TPSResults === "undefined") return;
-    const res = await TPSResults.fetchFromGoogleSheet();
-    if (res.ok && res.resultsByNom) {
-      for (const [nomId, map] of Object.entries(res.resultsByNom)) {
-        state.resultsByNom[nomId] = { ...(map || {}), ...(state.resultsByNom[nomId] || {}) };
-      }
-      if (state.scene === "lineup") renderLineupScene(getCurrentNomination(), false);
-      else if (state.scene === "winner") renderWinnerScene(getCurrentNomination(), false);
-    }
-  }
-
   // Инициализация
   if (lobbyBrandTitle) {
     TPSFX.scrambleText(lobbyBrandTitle, "TPSLAY 2026", 680);
   }
   startSync();
-  loadSheetResultsOnTv();
   startPreloadingAllMedia();
 });

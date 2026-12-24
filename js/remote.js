@@ -32,7 +32,10 @@ document.addEventListener("DOMContentLoaded", () => {
   let syncSession = null;
   let stagedWinnerIdx = null;
   let lastRenderedNomIdx = -1;
-  let localResultsByNom = loadManualResults();
+  let localResultsByNom = {
+    ...(typeof TPSResults !== "undefined" ? TPSResults.getEmbeddedResults() : {})
+  };
+  mergeResults(loadManualResults());
 
   // ================= DOM ЭЛЕМЕНТЫ =================
   const connectScreen = document.getElementById("remote-connect-screen");
@@ -100,17 +103,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function saveManualResults() {
-    try {
-      localStorage.setItem(MANUAL_RESULTS_KEY, JSON.stringify(localResultsByNom));
-    } catch {}
-  }
-
   function mergeResults(incoming) {
     if (!incoming) return;
     for (const [nomId, map] of Object.entries(incoming)) {
       localResultsByNom[nomId] = { ...(localResultsByNom[nomId] || {}), ...(map || {}) };
     }
+  }
+
+  function saveManualOverride(nomId, nomineeId, resultObj) {
+    const manual = loadManualResults();
+    if (!manual[nomId]) manual[nomId] = {};
+    manual[nomId][nomineeId] = resultObj;
+    try {
+      localStorage.setItem(MANUAL_RESULTS_KEY, JSON.stringify(manual));
+    } catch {}
   }
   function buzz(ms = 16) {
     try {
@@ -401,10 +407,12 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     syncSession.sendCommand({ type: "REQUEST_STATE" });
-    if (Object.keys(localResultsByNom).length > 0) {
+    const loadedNoms = Object.keys(localResultsByNom).length;
+    if (loadedNoms > 0) {
+      sheetSyncBadge.classList.add("is-ok");
+      sheetSyncBadge.textContent = `Итоги: ${loadedNoms}/18`;
       syncSession.sendCommand({ type: "SET_RESULTS", resultsByNom: localResultsByNom });
     }
-    refreshSheetResults();
     renderUI();
   }
 
@@ -572,7 +580,7 @@ document.addEventListener("DOMContentLoaded", () => {
       percent: parsed.percent,
       percentNum: parsed.percentNum
     };
-    saveManualResults();
+    saveManualOverride(nom.id, targetNominee.id, localResultsByNom[nom.id][targetNominee.id]);
     send({
       type: "SET_RESULTS",
       resultsByNom: { [nom.id]: { [targetNominee.id]: localResultsByNom[nom.id][targetNominee.id] } }

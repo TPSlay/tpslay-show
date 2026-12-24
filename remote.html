@@ -10,11 +10,11 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 
-  <link rel="stylesheet" href="css/remote.css">
+  <link rel="stylesheet" href="css/remote.css?v=20261225">
 
-  <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+  <script src="js/vendor/mqtt.min.js?v=20261225"></script>
 </head>
 <body class="remote-body">
   <!-- Экран ввода кода комнаты (если открыли без QR-кода) -->
@@ -149,8 +149,11 @@
 
       <!-- Действия после объявления победителя -->
       <div id="post-winner-actions" class="post-winner-actions hidden">
-        <button id="btn-more-confetti" class="deck-btn">🎉 Конфетти</button>
-        <button id="btn-back-to-lineup" class="deck-btn">↩ К 4 портретам</button>
+        <button id="btn-show-lineup-with-pct" class="btn-show-pct-wide">📊 ПОКАЗАТЬ 4 ПОРТРЕТА С %</button>
+        <div class="post-winner-subrow">
+          <button id="btn-more-confetti" class="deck-btn">🎉 Конфетти</button>
+          <button id="btn-back-to-lineup" class="deck-btn">↩ 4 портрета (без %)</button>
+        </div>
       </div>
     </section>
 
@@ -179,9 +182,9 @@
     </footer>
   </div>
 
-  <script src="js/show-data.js"></script>
-  <script src="js/results.js"></script>
-  <script src="js/sync.js"></script>
-  <script src="js/remote.js"></script>
+  <script src="js/show-data.js?v=20261225"></script>
+  <script src="js/results.js?v=20261225"></script>
+  <script src="js/sync.js?v=20261225"></script>
+  <script src="js/remote.js?v=20261225"></script>
 </body>
 </html>

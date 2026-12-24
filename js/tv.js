@@ -886,6 +886,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function goNextNomination() {
+    state.showLineupResults = false;
     if (state.nomIndex < SHOW_NOMINATIONS.length - 1) {
       state.nomIndex++;
       state.scene = "intro";
@@ -928,6 +929,7 @@ document.addEventListener("DOMContentLoaded", () => {
           state.scene = cmd.scene || "intro";
           state.nomineeIndex = 0;
           state.momentIndex = 0;
+          state.showLineupResults = false;
           state.winnerIndex = state.announcedWinners[SHOW_NOMINATIONS[idx].id] ?? null;
           renderScene();
         }
@@ -938,6 +940,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const allowed = ["lobby", "intro", "nominee", "lineup", "winner", "finale"];
         if (!allowed.includes(cmd.scene)) break;
         const alreadyOnNominee = state.scene === "nominee" && cmd.scene === "nominee";
+        if (typeof cmd.showLineupResults === "boolean") {
+          state.showLineupResults = cmd.showLineupResults;
+        }
         state.scene = cmd.scene;
         if (Number.isInteger(cmd.nomineeIndex)) {
           const targetIdx = Math.max(0, Math.min(getCurrentNomination().nominees.length - 1, cmd.nomineeIndex));
@@ -1255,9 +1260,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (fb) tryUrls.push(fb);
 
     for (const url of tryUrls) {
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 14000) : null;
       try {
-        const res = await fetch(url);
-        if (!res.ok) continue;
+        const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
+        if (!res.ok) {
+          if (timer) clearTimeout(timer);
+          continue;
+        }
 
         const mime = inferMimeType(src, res.headers.get("content-type"));
         const chunks = [];
@@ -1281,6 +1291,8 @@ document.addEventListener("DOMContentLoaded", () => {
           onChunk(fileBytes);
         }
 
+        if (timer) clearTimeout(timer);
+
         // Картинки всегда держим в RAM; видео — в пределах безопасного лимита 62 МБ, остальные остаются в HTTP-кэше браузера
         if (kind !== "video" || blobRamBytes + fileBytes <= MAX_BLOB_RAM_BYTES) {
           blobRamBytes += fileBytes;
@@ -1288,7 +1300,9 @@ document.addEventListener("DOMContentLoaded", () => {
           return URL.createObjectURL(blob);
         }
         return "__http_cached__";
-      } catch {}
+      } catch {
+        if (timer) clearTimeout(timer);
+      }
     }
     return null;
   }

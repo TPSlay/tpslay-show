@@ -8,14 +8,14 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 
-  <link rel="stylesheet" href="css/show.css">
+  <link rel="stylesheet" href="css/show.css?v=20261225">
 
-  <!-- Библиотеки для конфетти, QR-кода и MQTT-синхронизации -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+  <!-- Локальные библиотеки (без зависимости от внешнего CDN) -->
+  <script src="js/vendor/confetti.browser.min.js?v=20261225"></script>
+  <script src="js/vendor/qrcode.min.js?v=20261225"></script>
+  <script src="js/vendor/mqtt.min.js?v=20261225"></script>
 </head>
 <body class="tv-body">
   <!-- Живой WebGL-фон Velaris + 21st.dev Shader Lines -->
@@ -340,11 +340,11 @@
     </div>
   </div>
 
-  <script src="js/show-data.js"></script>
-  <script src="js/results.js"></script>
-  <script src="js/sync.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/effects.js"></script>
-  <script src="js/tv.js"></script>
+  <script src="js/show-data.js?v=20261225"></script>
+  <script src="js/results.js?v=20261225"></script>
+  <script src="js/sync.js?v=20261225"></script>
+  <script src="js/audio.js?v=20261225"></script>
+  <script src="js/effects.js?v=20261225"></script>
+  <script src="js/tv.js?v=20261225"></script>
 </body>
 </html>

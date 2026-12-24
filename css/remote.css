@@ -419,15 +419,35 @@ button {
 }
 
 .media-btn-row,
-.moments-nav-row,
-.post-winner-actions {
+.moments-nav-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
 
 .post-winner-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.post-winner-subrow {
+  display: grid;
   grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.btn-show-pct-wide {
+  min-height: 52px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 13px;
+  border: 1px solid rgba(226, 26, 26, 0.65);
+  background: linear-gradient(135deg, rgba(226, 26, 26, 0.32), rgba(153, 17, 17, 0.35));
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 14px;
+  color: #fff;
 }
 
 .deck-btn {

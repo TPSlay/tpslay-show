@@ -81,6 +81,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnConfirmWinner = document.getElementById("btn-confirm-winner");
   const btnConfirmWinnerLabel = document.getElementById("btn-confirm-winner-label");
   const postWinnerActions = document.getElementById("post-winner-actions");
+  const btnShowLineupWithPct = document.getElementById("btn-show-lineup-with-pct");
   const btnMoreConfetti = document.getElementById("btn-more-confetti");
   const btnBackToLineup = document.getElementById("btn-back-to-lineup");
 
@@ -272,8 +273,16 @@ document.addEventListener("DOMContentLoaded", () => {
         btnStepNextLabel.textContent = "🖼 ВЫВЕСТИ ВСЕХ 4 НА ЭКРАН";
       }
     } else if (tvState.scene === "lineup") {
-      btnStepNext.classList.add("is-muted-cta");
-      btnStepNextLabel.textContent = "👇 ВЫБЕРИТЕ ПОБЕДИТЕЛЯ ИЗ КОНВЕРТА";
+      if (Number.isInteger(tvState.announcedWinners[nom.id])) {
+        if (tvState.nomIndex < SHOW_NOMINATIONS.length - 1) {
+          btnStepNextLabel.textContent = `🎬 СЛЕД. НОМИНАЦИЯ: ${SHOW_NOMINATIONS[tvState.nomIndex + 1].title}`;
+        } else {
+          btnStepNextLabel.textContent = "🏁 ФИНАЛ ЦЕРЕМОНИИ";
+        }
+      } else {
+        btnStepNext.classList.add("is-muted-cta");
+        btnStepNextLabel.textContent = "👇 ВЫБЕРИТЕ ПОБЕДИТЕЛЯ ИЗ КОНВЕРТА";
+      }
     } else if (tvState.scene === "winner") {
       if (tvState.nomIndex < SHOW_NOMINATIONS.length - 1) {
         btnStepNextLabel.textContent = `🎬 СЛЕД. НОМИНАЦИЯ: ${SHOW_NOMINATIONS[tvState.nomIndex + 1].title}`;
@@ -468,7 +477,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   btnStepNext.addEventListener("click", () => {
-    if (tvState.scene === "lineup") {
+    const nom = getCurrentNom();
+    if (tvState.scene === "lineup" && !Number.isInteger(tvState.announcedWinners[nom.id])) {
       envelopeDeck.scrollIntoView({ behavior: "smooth", block: "center" });
       buzz(10);
       return;
@@ -520,11 +530,19 @@ document.addEventListener("DOMContentLoaded", () => {
     renderUI();
   });
 
+  btnShowLineupWithPct.addEventListener("click", () => {
+    tvState.scene = "lineup";
+    tvState.showLineupResults = true;
+    send({ type: "SET_SCENE", scene: "lineup", showLineupResults: true });
+    renderUI();
+  });
+
   btnMoreConfetti.addEventListener("click", () => send({ type: "CONFETTI" }));
 
   btnBackToLineup.addEventListener("click", () => {
     tvState.scene = "lineup";
-    send({ type: "SET_SCENE", scene: "lineup" });
+    tvState.showLineupResults = false;
+    send({ type: "SET_SCENE", scene: "lineup", showLineupResults: false });
     renderUI();
   });
 
